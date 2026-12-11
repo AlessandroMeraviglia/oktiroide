@@ -98,6 +98,13 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
 .srow .top b{font-size:17px}.srow .top span{color:var(--mut);font-size:13px}
 .add.off{background:var(--lil2);color:var(--mut)}
 .cnt{margin-top:8px;color:var(--mut);font-size:14px}.cnt input{width:64px;text-align:center;font-weight:700;padding:6px;margin-right:4px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.tile{position:relative;text-align:left;border:none;background:var(--card);border-radius:24px;padding:18px;cursor:pointer;font:inherit;color:var(--ink);box-shadow:0 6px 24px rgba(58,42,77,.06);display:flex;flex-direction:column;gap:6px;min-height:130px}
+.tile b{font-size:28px;letter-spacing:-.02em;font-weight:500;margin-top:auto}
+.tile small{color:var(--mut);font-size:13px}
+.tile i{position:absolute;top:16px;right:16px;font-style:normal;background:var(--lil2);border-radius:99px;padding:2px 9px;font-size:13px}
+.tile:active{transform:scale(.97)}
+.chead .add{margin-left:auto}
 </style>
 </head>
 <body>
@@ -124,15 +131,11 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
     <div id="stockBody"></div>
   </div>
 
-  <div class="card">
-    <div class="chead"><div class="lab">Prossimi controlli</div><button class="add" id="addChk">+ Aggiungi</button></div>
-    <div id="chkList"></div>
+  <div class="tiles">
+    <button class="tile" id="openChk"><span class="lab">🩺 Controlli</span><b id="tChk">—</b><small id="tChk2"></small><i>→</i></button>
+    <button class="tile" id="openLabs"><span class="lab">📈 Esami</span><b id="tLab">—</b><small id="tLab2"></small><i>→</i></button>
   </div>
 
-  <div class="card">
-    <div class="chead"><div class="lab">I tuoi esami</div><button class="add" id="addLab">+ Valori</button></div>
-    <div id="labBody"></div>
-  </div>
 
   <div class="card">
     <div class="lab">Ultimi 14 giorni</div>
@@ -177,6 +180,16 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
   </div>
 </div>
 
+<div class="sheet" id="chkListSheet"><div class="panel">
+  <div class="phead"><h2>Prossimi controlli</h2><button class="x" data-close>✕</button></div>
+    <div class="chead"><button class="add" id="addChk">+ Aggiungi</button></div>
+    <div id="chkList"></div>
+</div></div>
+<div class="sheet" id="labListSheet"><div class="panel">
+  <div class="phead"><h2>I tuoi esami</h2><button class="x" data-close>✕</button></div>
+    <div class="chead"><button class="add" id="addLab">+ Valori</button></div>
+    <div id="labBody"></div>
+</div></div>
 <div class="sheet" id="labSheet">
   <div class="panel">
     <div class="phead"><h2>Valori dell'esame</h2><button class="x" data-close>✕</button></div>
@@ -317,7 +330,7 @@ const MESI=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","d
 const daysTo=s=>{const a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(s+"T00:00")-a)/864e5)};
 const addMonths=(s,n)=>{const d=new Date(s+"T00:00");d.setMonth(d.getMonth()+n);return key(d)};
 const ckName=c=>c.type==="Altro"?(c.other||"Controllo"):c.type;
-function renderChecks(){
+function renderChecks(){setTimeout(()=>window.renderTiles&&renderTiles());
   const L=$("chkList");checks.sort((a,b)=>a.date<b.date?-1:1);
   if(!checks.length){L.innerHTML='<div class="empty">Aggiungi i tuoi esami e visite: ti avviso io quando si avvicinano.</div>';return}
   L.innerHTML=checks.map((c,i)=>{const n=daysTo(c.date),d=new Date(c.date+"T00:00");
@@ -416,13 +429,24 @@ function chart(){
    <path d="${line}" fill="none" stroke="url(#g2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}
    <text x="${P}" y="${H+6}">${fmt(pts[0].date)}</text><text x="${W-P}" y="${H+6}" text-anchor="end">${fmt(pts[pts.length-1].date)}</text></svg>`;
 }
-function renderLabs(){
+function renderLabs(){setTimeout(()=>window.renderTiles&&renderTiles());
   const B=$("labBody");let s="";
   if(!labs.length)s='<div class="empty">Dopo ogni esame inserisci TSH (e se vuoi FT4/FT3): vedrai come cambiano nel tempo.</div>';
   else{s=chart()+labs.slice().reverse().slice(0,5).map(l=>`<div class="labrow"><b>${fmt(l.date)}</b><span>${[l.tsh!=null?"TSH "+l.tsh:"",l.ft4!=null?"FT4 "+l.ft4:"",l.ft3!=null?"FT3 "+l.ft3:""].filter(Boolean).join(" · ")}</span></div>`).join("")}
   s+='<div class="sub">Cambi di dose</div>'+doseLog.slice().reverse().map((d,i)=>`<div class="dchg"><i></i><div><b>${i===doseLog.length-1?"Dal":"Dal"} ${fmt(d.date)}</b><br><span style="color:var(--mut)">${doseTxt(d.doses)}</span></div></div>`).join("");
   B.innerHTML=s;
 }
+
+function renderTiles(){
+  const up=checks.filter(c=>daysTo(c.date)>=-30).sort((a,b)=>a.date<b.date?-1:1)[0];
+  if(up){const n=daysTo(up.date);$("tChk").textContent=n<0?"Scaduto":n===0?"Oggi":n+" g";$("tChk2").textContent=ckName(up)}
+  else{$("tChk").textContent="—";$("tChk2").textContent="Nessun controllo"}
+  const t=labs.filter(l=>l.tsh!=null).slice(-1)[0];
+  if(t){$("tLab").textContent=t.tsh;$("tLab2").textContent="TSH · "+fmt(t.date)}else{$("tLab").textContent="—";$("tLab2").textContent="Nessun valore"}
+}
+$("openChk").onclick=()=>$("chkListSheet").classList.add("on");
+$("openLabs").onclick=()=>$("labListSheet").classList.add("on");
+["chkListSheet","labListSheet"].forEach(id=>$(id).onclick=e=>{if(e.target.id===id)$(id).classList.remove("on")});
 render();renderChecks();checkChecks();renderStock();checkStock();renderLabs();
 setInterval(()=>{renderTimer();checkWake()},1000);
 setInterval(checkChecks,60000);
