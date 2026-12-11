@@ -97,6 +97,7 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
 .srow .top{display:flex;justify-content:space-between;align-items:center}
 .srow .top b{font-size:17px}.srow .top span{color:var(--mut);font-size:13px}
 .add.off{background:var(--lil2);color:var(--mut)}
+.cnt{margin-top:8px;color:var(--mut);font-size:14px}.cnt input{width:64px;text-align:center;font-weight:700;padding:6px;margin-right:4px}
 </style>
 </head>
 <body>
@@ -109,7 +110,6 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
   <div class="card grain" id="doseCard"><div class="blob"></div>
     <div class="lab">Dose di oggi</div>
     <div class="dose" id="dose"></div>
-    <div class="compo" id="compo"></div>
     <div class="small" id="when"></div>
     <div id="action"></div>
   </div>
@@ -162,10 +162,9 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
       <div class="row"><label>Se non la segni, ripeti ogni</label><select id="rep"><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
     </div>
 
-    <div class="sec"><div class="lab">📦 Le tue confezioni</div>
-      <p class="note">Aggiungi ogni dosaggio che hai in casa (es. 100 e 25 µg). Nella schermata principale scegli quali sono “in uso”: la dose del giorno la compongo con quelle, anche con le mezze. Le altre restano “da parte” finché non le riattivi.</p>
-      <div id="packs"></div>
-      <button class="add" id="addStrength" style="margin-top:10px">+ Aggiungi dosaggio</button>
+    <div class="sec"><div class="lab">📦 Scorte</div>
+      <p class="note">Le scatole compaiono da sole in home, una per ogni dosaggio della tua terapia.</p>
+      <div class="row"><label>Compresse per confezione</label><input type="number" inputmode="numeric" min="1" id="packSize"></div>
       <div class="row"><label>Avvisami quando restano</label><select id="alertDays"><option value="7">7 giorni</option><option value="10">10 giorni</option><option value="14">14 giorni</option></select></div>
     </div>
 
@@ -233,19 +232,16 @@ function render(){
   const now=new Date(),k=key(now);
   $("date").textContent=now.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
   $("dose").innerHTML=cfg.doses[wd(now)]+" <small>µg</small>";
-  const cp=comp(cfg.doses[wd(now)]);
-  $("compo").textContent=!cfg.packs.length?"":cp?cp.map(c=>(c.n===.5?"½":c.n%1?Math.floor(c.n)+"½":c.n)+" × "+c.s+" µg").join("  +  "):"⚠︎ Non riesco a comporre la dose con le confezioni impostate";
   const taken=log[k];
   if(taken){
     const t=new Date(taken);
     $("when").textContent="";
     $("action").innerHTML=`<div class="done">✓ Presa alle ${t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</div><button class="link" id="undo">Annulla</button>`;
-    $("undo").onclick=()=>{delete log[k];store.set("log",log);(store.get("tk",{})[k]||[]).forEach(c=>{const p=cfg.packs.find(p=>p.s===c.s);if(p&&p.stock!=null)p.stock+=c.n});store.set("cfg",cfg);notifiedBreakfast=false;render();renderStock()};
+    $("undo").onclick=()=>{delete log[k];store.set("log",log);{const s=store.get("tk",{})[k];if(s!=null&&cfg.box[s])cfg.box[s]++;store.set("cfg",cfg)}notifiedBreakfast=false;render();renderStock()};
   }else{
     $("when").textContent=fromAlarm?"☀️ Buongiorno! Prendila ora, a stomaco vuoto":"Promemoria alle "+wakeFor(now)+" o quando fermi la sveglia · a stomaco vuoto";
     $("action").innerHTML=`<button class="big" id="take">L'ho presa</button>`;
-    $("take").onclick=()=>{log[k]=Date.now();store.set("log",log);{const c=comp(cfg.doses[wd(new Date())])||[],tk=store.get("tk",{});tk[k]=c;store.set("tk",tk);
-      c.forEach(x=>{const p=cfg.packs.find(p=>p.s===x.s);if(p&&p.stock!=null)p.stock=Math.max(0,p.stock-x.n)});store.set("cfg",cfg)}askNotif();render();renderStock();checkStock()};
+    $("take").onclick=()=>{log[k]=Date.now();store.set("log",log);{const s=cfg.doses[wd(new Date())],tk=store.get("tk",{});tk[k]=s;store.set("tk",tk);if(cfg.box[s]>0)cfg.box[s]--;store.set("cfg",cfg)}askNotif();render();renderStock();checkStock()};
   }
   renderTimer();renderHist();
 }
@@ -295,7 +291,7 @@ function checkWake(){
 
 $("openSet").onclick=()=>{
   $("days").innerHTML=DAYS.map((d,i)=>`<label>${d.slice(0,3)}<input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" value="${cfg.doses[i]}"></label>`).join("");
-  $("wait").value=cfg.wait;$("wake").value=cfg.wake;$("wakeWe").value=cfg.wakeWe;$("rep").value=cfg.rep;renderPackEdit();$("alertDays").value=cfg.alertDays;$("trig").value=cfg.trig;trigNote();$("sheet").classList.add("on");
+  $("wait").value=cfg.wait;$("wake").value=cfg.wake;$("wakeWe").value=cfg.wakeWe;$("rep").value=cfg.rep;$("packSize").value=cfg.packSize;$("alertDays").value=cfg.alertDays;$("trig").value=cfg.trig;trigNote();$("sheet").classList.add("on");
 };
 function trigNote(){
   const t=$("trig").value;
@@ -310,7 +306,7 @@ $("saveSet").onclick=()=>{
   const oldD=JSON.stringify(cfg.doses);
   document.querySelectorAll("#days input").forEach(x=>cfg.doses[x.dataset.i]=parseFloat(x.value)||0);
   if(JSON.stringify(cfg.doses)!==oldD){const t=key(new Date());doseLog=doseLog.filter(d=>d.date!==t);doseLog.push({date:t,doses:[...cfg.doses]});store.set("doseLog",doseLog)}
-  readPackEdit();cfg.alertDays=+$("alertDays").value;
+  cfg.packSize=+$("packSize").value||50;cfg.alertDays=+$("alertDays").value;
   cfg.wait=+$("wait").value;cfg.wake=$("wake").value||"07:00";cfg.wakeWe=$("wakeWe").value||"09:00";cfg.rep=+$("rep").value;cfg.trig=$("trig").value;
   store.set("cfg",cfg);$("sheet").classList.remove("on");renderStock();renderLabs();notifiedWake=false;askNotif();render();
 };
@@ -361,68 +357,29 @@ function checkChecks(){
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".sheet").classList.remove("on"));
 $("chkSheet").onclick=e=>{if(e.target.id==="chkSheet")$("chkSheet").classList.remove("on")};
 
-// ---------- scorte (più dosaggi)
-if(cfg.alertDays==null)cfg.alertDays=10;
-if(!cfg.packs){cfg.packs=[];if(cfg.stock!=null)cfg.packs.push({s:Math.max(...cfg.doses),stock:cfg.stock,pack:cfg.pack||50})}
-// combinazione di compresse (anche mezze) che dà esattamente la dose, col minor numero di compresse
-function comp(dose){
-  const inUse=cfg.packs.filter(p=>p.s>0&&p.use!==false);
-  return compWith(inUse,dose)||compWith(cfg.packs.filter(p=>p.s>0),dose);
-}
-function compWith(P,dose){
-  if(!P.length)return null;
-  let best=null;
-  (function go(i,left,acc){
-    if(Math.abs(left)<1e-6){const n=acc.reduce((a,c)=>a+c.n,0),hv=acc.filter(c=>c.n%1).length;
-      if(!best||n<best.n||(n===best.n&&hv<best.hv))best={n,hv,c:acc.slice()};return}
-    if(i>=P.length||left<0)return;
-    for(let n=0;n<=4;n+=.5){if(P[i].s*n>left+1e-6)break;go(i+1,left-P[i].s*n,n?[...acc,{s:P[i].s,n}]:acc)}
-  })(0,dose,[]);
-  return best?best.c:null;
-}
-// giorni di copertura per ogni dosaggio
+// ---------- scorte: una scatola per ogni dosaggio della terapia
+if(cfg.alertDays==null)cfg.alertDays=10;if(!cfg.packSize)cfg.packSize=50;if(!cfg.box)cfg.box={};
+const strengths=()=>[...new Set(cfg.doses.filter(d=>d>0))].sort((a,b)=>b-a);
 function coverage(){
-  const st={};cfg.packs.forEach(p=>st[p.s]=p.stock);
-  const out={};const d=new Date();if(log[key(d)])d.setDate(d.getDate()+1);
-  for(let i=0;i<400;i++){
-    const c=comp(cfg.doses[wd(d)])||[];
-    for(const x of c){if(st[x.s]==null)continue;st[x.s]-=x.n;if(st[x.s]<0&&out[x.s]==null)out[x.s]=i}
-    d.setDate(d.getDate()+1);
-  }
-  return out; // s -> giorni (assente = oltre 400 o non usato)
+  const st={...cfg.box},out={},d=new Date();if(log[key(d)])d.setDate(d.getDate()+1);
+  for(let i=0;i<400;i++){const s=cfg.doses[wd(d)];if(s>0){st[s]=(st[s]||0)-1;if(st[s]<0&&out[s]==null)out[s]=i}d.setDate(d.getDate()+1)}
+  return out;
 }
 function renderStock(){
-  const B=$("stockBody"),P=cfg.packs.filter(p=>p.stock!=null);
-  if(!P.length){B.innerHTML='<div class="empty">Aggiungi le tue confezioni nelle impostazioni: ti avviso prima che finiscano.</div>';return}
-  const cov=coverage();let warn=[];
-  B.innerHTML=P.map(p=>{const g=cov[p.s];const end=new Date();if(g!=null)end.setDate(end.getDate()+g);
-    if(g!=null&&g<=cfg.alertDays)warn.push(p.s);
-    const pct=Math.min(100,p.stock/(p.pack||50)*100);
-    return `<div class="srow"><div class="top"><div><b>${p.s} µg</b> <span>· ${p.stock} compresse</span></div><div><button class="add use${p.use===false?" off":""}" data-use="${p.s}">${p.use===false?"Da parte":"✓ In uso"}</button> <button class="add" data-pk="${p.s}">+ Conf.</button></div></div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="small">${g==null?(p.use===false?"Messa da parte: non la conto finché non la rimetti in uso":"Non usata nelle prossime settimane"):"Finisce verso il "+end.getDate()+" "+MESI[end.getMonth()]+" ("+g+" giorni)"}</div></div>`}).join("")
-   +(warn.length?'<div class="warnbox">⚠︎ In esaurimento: '+warn.map(s=>s+" µg").join(", ")+". Chiedi la ricetta al medico</div>":"");
-  B.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const p=cfg.packs.find(p=>p.s==b.dataset.use);p.use=p.use===false;store.set("cfg",cfg);render();renderStock()});
-  B.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const p=cfg.packs.find(p=>p.s==b.dataset.pk);p.stock+=p.pack||50;cfg.stockNotified="";store.set("cfg",cfg);renderStock()});
+  const B=$("stockBody"),S=strengths(),cov=coverage();let warn=[];
+  B.innerHTML=S.map(s=>{const n=cfg.box[s]||0,g=cov[s],end=new Date();end.setDate(end.getDate()+(g||0));
+    if(g<=cfg.alertDays)warn.push(s);
+    return `<div class="srow"><div class="top"><div><b>Scatola da ${s} µg</b></div><button class="add" data-pk="${s}">+ Conf.</button></div>
+    <div class="cnt"><input type="number" inputmode="numeric" min="0" value="${n}" data-n="${s}"> compresse${n?" · finiscono verso il "+end.getDate()+" "+MESI[end.getMonth()]:""}</div>
+    <div class="bar"><i style="width:${Math.min(100,n/cfg.packSize*100)}%"></i></div></div>`}).join("")
+   +(warn.length?'<div class="warnbox">⚠︎ Quasi finite: '+warn.map(s=>s+" µg").join(", ")+". Chiedi la ricetta al medico</div>":"");
+  B.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const s=b.dataset.pk;cfg.box[s]=(cfg.box[s]||0)+cfg.packSize;cfg.stockNotified="";store.set("cfg",cfg);renderStock()});
+  B.querySelectorAll("[data-n]").forEach(i=>i.onchange=()=>{cfg.box[i.dataset.n]=Math.max(0,+i.value||0);store.set("cfg",cfg);renderStock()});
 }
 function checkStock(){
-  const t=key(new Date()),cov=coverage();
-  const low=cfg.packs.filter(p=>p.stock!=null&&cov[p.s]!=null&&cov[p.s]<=cfg.alertDays);
-  if(low.length&&cfg.stockNotified!==t){notify("Pastiglie in esaurimento 📦",low.map(p=>p.s+" µg: ~"+cov[p.s]+" giorni").join(" · "));cfg.stockNotified=t;store.set("cfg",cfg)}
+  const t=key(new Date()),cov=coverage(),low=strengths().filter(s=>cov[s]<=cfg.alertDays);
+  if(low.length&&cfg.stockNotified!==t){notify("Pastiglie in esaurimento 📦",low.map(s=>s+" µg: ~"+cov[s]+" giorni").join(" · "));cfg.stockNotified=t;store.set("cfg",cfg)}
 }
-function renderPackEdit(){
-  $("packs").innerHTML=cfg.packs.map((p,i)=>`<div class="prow" data-i="${i}">
-    <label>Dosaggio µg<input type="number" inputmode="decimal" step="any" class="ps" value="${p.s}"></label>
-    <label>Ne hai<input type="number" inputmode="numeric" class="pst" value="${p.stock??""}"></label>
-    <label>Per conf.<input type="number" inputmode="numeric" class="ppk" value="${p.pack||50}"></label>
-    <button class="x" data-rm="${i}">✕</button></div>`).join("")||'<div class="empty">Nessuna confezione.</div>';
-  $("packs").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{readPackEdit();cfg.packs.splice(b.dataset.rm,1);renderPackEdit()});
-}
-function readPackEdit(){
-  cfg.packs=[...document.querySelectorAll("#packs .prow")].map(r=>({s:parseFloat(r.querySelector(".ps").value)||0,
-    stock:r.querySelector(".pst").value===""?null:+r.querySelector(".pst").value,pack:+r.querySelector(".ppk").value||50})).filter(p=>p.s>0);
-}
-$("addStrength").onclick=()=>{readPackEdit();cfg.packs.push({s:"",stock:null,pack:50});renderPackEdit()};
 
 // ---------- storico dosi
 let doseLog=store.get("doseLog",[]);
