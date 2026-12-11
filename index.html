@@ -105,6 +105,45 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
 .tile i{position:absolute;top:16px;right:16px;font-style:normal;background:var(--lil2);border-radius:99px;padding:2px 9px;font-size:13px}
 .tile:active{transform:scale(.97)}
 .chead .add{margin-left:auto}
+
+#doseView,#timerView{position:relative;z-index:1}
+#doseCard>.blob,#doseCard>.burst{position:absolute}
+#doseCard>.burst{inset:0;z-index:2}
+#timerView{display:none}
+#doseCard{background-size:180% 180%;transition:min-height .6s cubic-bezier(.2,.9,.3,1)}
+#doseCard.timer{background:radial-gradient(120% 90% at 100% 0%,#f6c35b 0%,transparent 55%),radial-gradient(90% 90% at 0% 100%,#8f7fe0 0%,transparent 65%),linear-gradient(160deg,#ef7b45,#c76fb0);min-height:0}
+#doseCard.timer #doseView{display:none}#doseCard.timer #timerView{display:block}
+#doseCard.timer.ready{background:linear-gradient(160deg,#f6c35b,#ef7b45)}
+.tv-top{display:flex;justify-content:space-between;align-items:center}
+.pill{background:rgba(255,255,255,.25);border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px}
+.tring{position:relative;width:250px;height:250px;margin:14px auto 0}
+.tring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.trk{fill:none;stroke:rgba(255,255,255,.25);stroke-width:14}
+.prg{fill:none;stroke:#fff;stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,255,255,.6));transition:stroke-dashoffset 1s linear}
+.knob{fill:#fff;filter:drop-shadow(0 0 6px #fff)}
+.tt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tt b{font-size:60px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.tt span{opacity:.85;font-size:14px;margin-top:6px}
+#doseCard .link{margin:8px auto 0;text-align:center}
+/* --- animazione di trasformazione --- */
+#doseCard.morph{animation:squish .9s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes squish{0%{transform:scale(1)}18%{transform:scale(.94);border-radius:60px}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+#doseCard.morph #doseView{display:block;position:absolute;left:26px;right:26px;top:26px;animation:out .45s ease forwards}
+@keyframes out{to{opacity:0;transform:translateY(-30px) scale(.9);filter:blur(6px)}}
+#doseCard.morph #timerView{animation:in .8s .3s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes in{from{opacity:0;transform:scale(.6) rotate(-8deg);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+#doseCard.morph .prg{animation:draw 1.3s .45s cubic-bezier(.6,0,.2,1) both;transition:none}
+@keyframes draw{from{stroke-dashoffset:var(--C)}}
+#doseCard.morph .tt b{animation:pop .6s .9s cubic-bezier(.2,.9,.3,1.4) both}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+#doseCard.morph .blob{animation:blobSpin 1.2s cubic-bezier(.2,.9,.3,1)}
+@keyframes blobSpin{50%{transform:translate(-120px,140px) scale(2.2) rotate(90deg);opacity:.6}}
+.burst{position:absolute;inset:0;pointer-events:none;z-index:2}
+.burst i{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;left:var(--x);top:var(--y);animation:fly .9s cubic-bezier(.1,.8,.3,1) forwards}
+@keyframes fly{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(0);opacity:0}}
+.ring2{position:absolute;left:var(--x);top:var(--y);width:20px;height:20px;border-radius:50%;border:3px solid #fff;transform:translate(-50%,-50%);animation:wave .8s ease-out forwards}
+@keyframes wave{to{width:700px;height:700px;opacity:0;border-width:1px}}
+#doseCard.timer.ready .tt b{font-size:34px}
 </style>
 </head>
 <body>
@@ -114,17 +153,23 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
     <button class="ico" id="openSet" aria-label="Impostazioni">⚙︎</button>
   </header>
 
-  <div class="card grain" id="doseCard"><div class="blob"></div>
-    <div class="lab">Dose di oggi</div>
-    <div class="dose" id="dose"></div>
-    <div class="small" id="when"></div>
-    <div id="action"></div>
+  <div class="card grain" id="doseCard"><div class="blob"></div><div class="burst" id="burst"></div>
+    <div id="doseView">
+      <div class="lab">Dose di oggi</div>
+      <div class="dose" id="dose"></div>
+      <div class="small" id="when"></div>
+      <div id="action"></div>
+    </div>
+    <div id="timerView">
+      <div class="tv-top"><span class="lab" id="tvLab">Colazione tra</span><span class="pill" id="tvDone"></span></div>
+      <div class="tring">
+        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prg" id="prg"/><circle r="7" class="knob" id="knob" cx="100" cy="14"/></svg>
+        <div class="tt"><b id="tvTime">--:--</b><span id="tvEnd"></span></div>
+      </div>
+      <button class="link" id="undo">Annulla “presa”</button>
+    </div>
   </div>
 
-  <div class="card" id="timerCard" style="display:none">
-    <div class="lab">Colazione</div>
-    <div id="timerBody"></div>
-  </div>
 
   <div class="card" id="stockCard">
     <div class="lab">Scorte</div>
@@ -248,30 +293,45 @@ function render(){
   const taken=log[k];
   if(taken){
     const t=new Date(taken);
-    $("when").textContent="";
-    $("action").innerHTML=`<div class="done">✓ Presa alle ${t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</div><button class="link" id="undo">Annulla</button>`;
-    $("undo").onclick=()=>{delete log[k];store.set("log",log);{const s=store.get("tk",{})[k];if(s!=null&&cfg.box[s])cfg.box[s]++;store.set("cfg",cfg)}notifiedBreakfast=false;render();renderStock()};
+    $("doseCard").classList.add("timer");
+    $("tvDone").textContent="✓ "+cfg.doses[wd(now)]+" µg alle "+t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+    $("undo").onclick=()=>{delete log[k];store.set("log",log);{const s=store.get("tk",{})[k];if(s!=null&&cfg.box[s])cfg.box[s]++;store.set("cfg",cfg)}notifiedBreakfast=false;$("doseCard").classList.remove("timer","ready");render();renderStock()};
   }else{
     $("when").textContent=fromAlarm?"☀️ Buongiorno! Prendila ora, a stomaco vuoto":"Promemoria alle "+wakeFor(now)+" o quando fermi la sveglia · a stomaco vuoto";
     $("action").innerHTML=`<button class="big" id="take">L'ho presa</button>`;
-    $("take").onclick=()=>{log[k]=Date.now();store.set("log",log);{const s=cfg.doses[wd(new Date())],tk=store.get("tk",{});tk[k]=s;store.set("tk",tk);if(cfg.box[s]>0)cfg.box[s]--;store.set("cfg",cfg)}askNotif();render();renderStock();checkStock()};
+    $("take").onclick=e=>{morph(e);log[k]=Date.now();store.set("log",log);{const s=cfg.doses[wd(new Date())],tk=store.get("tk",{});tk[k]=s;store.set("tk",tk);if(cfg.box[s]>0)cfg.box[s]--;store.set("cfg",cfg)}askNotif();render();renderStock();checkStock()};
   }
   renderTimer();renderHist();
 }
 
 function renderTimer(){
-  const taken=log[key(new Date())];
-  if(!taken){$("timerCard").style.display="none";return}
-  $("timerCard").style.display="block";
-  const end=taken+cfg.wait*60000,left=end-Date.now();
+  const taken=log[key(new Date())];if(!taken)return;
+  const end=taken+cfg.wait*60000,left=end-Date.now(),C=2*Math.PI*86;
+  const prg=$("prg");prg.style.strokeDasharray=C;prg.style.setProperty("--C",C);
   if(left<=0){
-    $("timerBody").innerHTML=`<div class="ok">☕ Puoi fare colazione</div>`;
+    $("doseCard").classList.add("ready");$("tvLab").textContent="Colazione";
+    $("tvTime").textContent="☕ Si mangia!";$("tvEnd").textContent="Sono passati "+cfg.wait+" minuti";
+    prg.style.strokeDashoffset=0;$("knob").style.display="none";
     if(!notifiedBreakfast&&left>-60000){notify("Puoi fare colazione ☕","Sono passati "+cfg.wait+" minuti.")}
     notifiedBreakfast=true;return;
   }
-  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);
-  const C=2*Math.PI*90,p=left/(cfg.wait*60000);
-  $("timerBody").innerHTML=`<div class="ring"><svg width="210" height="210" viewBox="0 0 200 200"><defs><linearGradient id="g"><stop offset="0" stop-color="#a99be0"/><stop offset="1" stop-color="#ef7b45"/></linearGradient></defs><circle cx="100" cy="100" r="90" fill="none" stroke="#fff" stroke-width="12"/><circle cx="100" cy="100" r="90" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="t"><b>${m}:${String(s).padStart(2,"0")}</b><span>alle ${new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</span></div></div>`;
+  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000),p=left/(cfg.wait*60000);
+  $("tvTime").textContent=m+":"+String(s).padStart(2,"0");
+  $("tvEnd").textContent="alle "+new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+  prg.style.strokeDashoffset=C*(1-p);
+  const a=(1-p)*2*Math.PI;$("knob").setAttribute("cx",100+86*Math.cos(a));$("knob").setAttribute("cy",100+86*Math.sin(a));
+  $("knob").style.display="";
+}
+function morph(e){
+  const card=$("doseCard"),r=card.getBoundingClientRect(),b=$("burst");
+  const x=(e&&e.clientX?e.clientX-r.left:r.width/2)+"px",y=(e&&e.clientY?e.clientY-r.top:r.height-60)+"px";
+  b.innerHTML="";
+  const w=document.createElement("div");w.className="ring2";w.style.setProperty("--x",x);w.style.setProperty("--y",y);b.appendChild(w);
+  for(let i=0;i<22;i++){const d=document.createElement("i"),a=Math.random()*Math.PI*2,dist=80+Math.random()*180,sz=4+Math.random()*9;
+    d.style.cssText=`--x:${x};--y:${y};--dx:${Math.cos(a)*dist}px;--dy:${Math.sin(a)*dist}px;width:${sz}px;height:${sz}px;animation-delay:${Math.random()*.12}s`;b.appendChild(d)}
+  card.classList.remove("morph");void card.offsetWidth;card.classList.add("morph");
+  try{navigator.vibrate&&navigator.vibrate([15,40,25])}catch(_){}
+  setTimeout(()=>{card.classList.remove("morph");b.innerHTML=""},1600);
 }
 
 function renderHist(){
