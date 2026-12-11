@@ -96,6 +96,7 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
 .srow{padding:12px 0;border-bottom:1px solid var(--lil2)}.srow:last-child{border:none}
 .srow .top{display:flex;justify-content:space-between;align-items:center}
 .srow .top b{font-size:17px}.srow .top span{color:var(--mut);font-size:13px}
+.add.off{background:var(--lil2);color:var(--mut)}
 </style>
 </head>
 <body>
@@ -162,7 +163,7 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
     </div>
 
     <div class="sec"><div class="lab">📦 Le tue confezioni</div>
-      <p class="note">Aggiungi ogni dosaggio che hai in casa (es. 100 e 25 µg). Ogni giorno calcolo quali compresse prendere per arrivare alla dose, anche con le mezze.</p>
+      <p class="note">Aggiungi ogni dosaggio che hai in casa (es. 100 e 25 µg). Nella schermata principale scegli quali sono “in uso”: la dose del giorno la compongo con quelle, anche con le mezze. Le altre restano “da parte” finché non le riattivi.</p>
       <div id="packs"></div>
       <button class="add" id="addStrength" style="margin-top:10px">+ Aggiungi dosaggio</button>
       <div class="row"><label>Avvisami quando restano</label><select id="alertDays"><option value="7">7 giorni</option><option value="10">10 giorni</option><option value="14">14 giorni</option></select></div>
@@ -365,7 +366,11 @@ if(cfg.alertDays==null)cfg.alertDays=10;
 if(!cfg.packs){cfg.packs=[];if(cfg.stock!=null)cfg.packs.push({s:Math.max(...cfg.doses),stock:cfg.stock,pack:cfg.pack||50})}
 // combinazione di compresse (anche mezze) che dà esattamente la dose, col minor numero di compresse
 function comp(dose){
-  const P=cfg.packs.filter(p=>p.s>0);if(!P.length)return null;
+  const inUse=cfg.packs.filter(p=>p.s>0&&p.use!==false);
+  return compWith(inUse,dose)||compWith(cfg.packs.filter(p=>p.s>0),dose);
+}
+function compWith(P,dose){
+  if(!P.length)return null;
   let best=null;
   (function go(i,left,acc){
     if(Math.abs(left)<1e-6){const n=acc.reduce((a,c)=>a+c.n,0),hv=acc.filter(c=>c.n%1).length;
@@ -393,10 +398,11 @@ function renderStock(){
   B.innerHTML=P.map(p=>{const g=cov[p.s];const end=new Date();if(g!=null)end.setDate(end.getDate()+g);
     if(g!=null&&g<=cfg.alertDays)warn.push(p.s);
     const pct=Math.min(100,p.stock/(p.pack||50)*100);
-    return `<div class="srow"><div class="top"><div><b>${p.s} µg</b> <span>· ${p.stock} compresse</span></div><button class="add" data-pk="${p.s}">+ Conf.</button></div>
+    return `<div class="srow"><div class="top"><div><b>${p.s} µg</b> <span>· ${p.stock} compresse</span></div><div><button class="add use${p.use===false?" off":""}" data-use="${p.s}">${p.use===false?"Da parte":"✓ In uso"}</button> <button class="add" data-pk="${p.s}">+ Conf.</button></div></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="small">${g==null?"Non usata nelle prossime settimane":"Finisce verso il "+end.getDate()+" "+MESI[end.getMonth()]+" ("+g+" giorni)"}</div></div>`}).join("")
+    <div class="small">${g==null?(p.use===false?"Messa da parte: non la conto finché non la rimetti in uso":"Non usata nelle prossime settimane"):"Finisce verso il "+end.getDate()+" "+MESI[end.getMonth()]+" ("+g+" giorni)"}</div></div>`}).join("")
    +(warn.length?'<div class="warnbox">⚠︎ In esaurimento: '+warn.map(s=>s+" µg").join(", ")+". Chiedi la ricetta al medico</div>":"");
+  B.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const p=cfg.packs.find(p=>p.s==b.dataset.use);p.use=p.use===false;store.set("cfg",cfg);render();renderStock()});
   B.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const p=cfg.packs.find(p=>p.s==b.dataset.pk);p.stock+=p.pack||50;cfg.stockNotified="";store.set("cfg",cfg);renderStock()});
 }
 function checkStock(){
