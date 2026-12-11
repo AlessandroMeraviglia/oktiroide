@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>OkTiroide</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f4f1f7;--card:#fff;--ink:#3a2a4d;--mut:#9a8fa8;--acc:#f08a3c;--acc2:#fdeee2;--lil:#a99be0;--lil2:#ece8f7;--warn:#e0573a;--r:28px}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1622;--card:#261f30;--ink:#f3eefa;--mut:#9d93ab;--acc2:#3a2a22;--lil2:#2f2840}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Avenir Next","Nunito",-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:440px;margin:0 auto;padding:22px 18px 100px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{font-size:15px;font-weight:600;color:var(--mut)}h1 span{color:var(--mut)}
+.date{color:var(--ink);font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:2px;text-transform:capitalize}
+.ico{background:var(--card);border:none;width:48px;height:48px;border-radius:50%;font-size:20px;cursor:pointer;color:var(--ink);box-shadow:0 4px 14px rgba(58,42,77,.08)}
+.card{background:var(--card);border-radius:var(--r);padding:22px;margin-bottom:14px;box-shadow:0 6px 24px rgba(58,42,77,.06)}
+.grain{position:relative;overflow:hidden}
+.grain::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#doseCard{background:radial-gradient(120% 90% at 100% 0%,#f6c35b 0%,transparent 55%),radial-gradient(90% 90% at 0% 100%,#a99be0 0%,transparent 60%),linear-gradient(135deg,#f3a35f,#ef7b45);color:#fff;border-radius:34px;padding:26px;min-height:250px}
+#doseCard>*{position:relative;z-index:1}
+#doseCard .lab{color:rgba(255,255,255,.85)}
+#doseCard .small{color:rgba(255,255,255,.9)}
+.blob{position:absolute;right:-40px;top:-30px;width:190px;height:190px;border-radius:46% 54% 60% 40%/50% 45% 55% 50%;background:radial-gradient(circle at 35% 35%,#fff6 0%,#ffffff10 60%);z-index:0!important}
+.lab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.dose{font-size:76px;font-weight:700;letter-spacing:-.04em;margin:6px 0 2px;line-height:1}.dose small{font-size:22px;opacity:.8;font-weight:600}
+.big{width:100%;border:none;border-radius:22px;padding:19px;font-size:18px;font-weight:700;cursor:pointer;margin-top:20px;background:#fff;color:#ef7b45;box-shadow:0 8px 20px rgba(120,50,10,.18);transition:transform .1s;font-family:inherit}
+.big:active{transform:scale(.97)}
+.panel .big{background:var(--acc);color:#fff}
+.done{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.25);padding:10px 16px;border-radius:999px;font-weight:700;margin-top:18px}
+.ring{position:relative;width:210px;height:210px;margin:10px auto 4px}
+.ring svg{transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .t b{font-size:46px;font-variant-numeric:tabular-nums;letter-spacing:-.03em;font-weight:500}
+.ring .t span{color:var(--mut);font-size:14px}
+#timerCard{background:linear-gradient(180deg,var(--lil2),var(--card))}
+.ok{text-align:center;font-size:22px;font-weight:700;padding:14px 0}
+.hist{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:14px}
+.d{aspect-ratio:1;border-radius:14px;background:var(--lil2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--mut)}
+.d.y{background:linear-gradient(135deg,#f3a35f,#ef7b45);color:#fff}.d.today{outline:2px solid var(--lil);outline-offset:2px}
+.d b{font-size:15px}
+.sheet{position:fixed;inset:0;background:rgba(40,25,60,.4);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.panel{background:var(--card);width:100%;max-width:440px;border-radius:32px 32px 0 0;padding:26px 20px calc(24px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.panel h2{font-size:22px;margin-bottom:16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--lil2)}
+.row label{font-size:15px}
+input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;border:none;background:var(--lil2);color:var(--ink);width:110px;text-align:right}
+.note{font-size:13px;color:var(--mut);margin-top:12px;line-height:1.45}
+.small{font-size:14px;color:var(--mut);margin-top:8px}
+.link{display:block;background:none;border:none;color:#fff;opacity:.85;text-decoration:underline;font:inherit;font-size:14px;margin-top:10px;cursor:pointer}
+
+.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.x{background:var(--lil2);border:none;width:36px;height:36px;border-radius:50%;font-size:15px;color:var(--ink);cursor:pointer}
+.sec{background:var(--bg);border-radius:20px;padding:16px;margin:12px 0}
+.sec .row{border-color:var(--lil2)}
+.sec .note{margin-top:4px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.days label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut);font-weight:700}
+.days input{width:100%;text-align:center;padding:10px 2px;background:var(--card);font-weight:700}
+.chead{display:flex;justify-content:space-between;align-items:center}
+.add{background:var(--acc2);color:var(--acc);border:none;border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.chk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--lil2);cursor:pointer}
+.chk:last-child{border:none}
+.chk .dt{width:52px;height:56px;border-radius:16px;background:var(--lil2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.chk .dt b{font-size:20px;line-height:1}.chk .dt span{font-size:10px;color:var(--mut);text-transform:uppercase;font-weight:700}
+.chk.soon .dt{background:linear-gradient(135deg,#f3a35f,#ef7b45);color:#fff}.chk.soon .dt span{color:#fff}
+.chk .tx{flex:1}.chk .tx b{display:block;font-size:15px}.chk .tx span{font-size:13px;color:var(--mut)}
+.chk .ok2{background:var(--lil2);border:none;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.empty{color:var(--mut);font-size:14px;padding:12px 0 2px}
+.link.del{color:var(--warn);margin:14px auto 0}
+
+.stock{display:flex;align-items:baseline;gap:8px;margin-top:10px}
+.stock b{font-size:44px;letter-spacing:-.03em;line-height:1}
+.stock span{color:var(--mut);font-size:14px}
+.bar{height:10px;border-radius:99px;background:var(--lil2);margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--lil),#ef7b45)}
+.warnbox{margin-top:12px;background:var(--acc2);color:var(--acc);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.chart{width:100%;margin-top:12px}
+.chart text{font-size:9px;fill:var(--mut);font-family:inherit}
+.labrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--lil2);font-size:14px}
+.labrow:last-child{border:none}.labrow span{color:var(--mut)}
+.sub{margin-top:16px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.dchg{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px}
+.dchg i{width:8px;height:8px;border-radius:50%;background:var(--lil);flex:none}
+.row small{color:var(--mut);font-size:12px}
+.compo{font-weight:700;font-size:15px;margin-top:6px;opacity:.95}
+.prow{display:grid;grid-template-columns:1fr 1fr 1fr 30px;gap:6px;align-items:end;margin-top:8px}
+.prow label{font-size:11px;color:var(--mut);font-weight:700;display:flex;flex-direction:column;gap:4px}
+.prow input{width:100%;text-align:center;background:var(--card)}
+.prow .x{width:30px;height:30px;font-size:12px}
+.srow{padding:12px 0;border-bottom:1px solid var(--lil2)}.srow:last-child{border:none}
+.srow .top{display:flex;justify-content:space-between;align-items:center}
+.srow .top b{font-size:17px}.srow .top span{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Ok<span>Tiroide</span></h1><div class="date" id="date"></div></div>
+    <button class="ico" id="openSet" aria-label="Impostazioni">⚙︎</button>
+  </header>
+
+  <div class="card grain" id="doseCard"><div class="blob"></div>
+    <div class="lab">Dose di oggi</div>
+    <div class="dose" id="dose"></div>
+    <div class="compo" id="compo"></div>
+    <div class="small" id="when"></div>
+    <div id="action"></div>
+  </div>
+
+  <div class="card" id="timerCard" style="display:none">
+    <div class="lab">Colazione</div>
+    <div id="timerBody"></div>
+  </div>
+
+  <div class="card" id="stockCard">
+    <div class="lab">Scorte</div>
+    <div id="stockBody"></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><div class="lab">Prossimi controlli</div><button class="add" id="addChk">+ Aggiungi</button></div>
+    <div id="chkList"></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><div class="lab">I tuoi esami</div><button class="add" id="addLab">+ Valori</button></div>
+    <div id="labBody"></div>
+  </div>
+
+  <div class="card">
+    <div class="lab">Ultimi 14 giorni</div>
+    <div class="hist" id="hist"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <div class="phead"><h2>Impostazioni</h2><button class="x" data-close>✕</button></div>
+
+    <div class="sec"><div class="lab">💊 La tua terapia</div>
+      <p class="note">Dose in µg per ogni giorno, come prescritta dal medico.</p>
+      <div class="days" id="days"></div>
+    </div>
+
+    <div class="sec"><div class="lab">⏰ Promemoria del mattino</div>
+      <div class="row"><label>Come ti svegli?</label><select id="trig" style="width:180px">
+        <option value="caricatore">Stacco il caricatore</option>
+        <option value="sveglia">Sveglia iPhone</option>
+        <option value="riposo">Fine modalità Riposo</option>
+        <option value="app">Apro WhatsApp/Instagram</option>
+        <option value="nessuno">Solo orario fisso</option></select></div>
+      <p class="note" id="trigNote"></p>
+      <div class="row"><label id="wakeLab">Orario di riserva lun–ven</label><input type="time" id="wake"></div>
+      <div class="row"><label id="wakeWeLab">Orario di riserva sab–dom</label><input type="time" id="wakeWe"></div>
+      <div class="row"><label>Se non la segni, ripeti ogni</label><select id="rep"><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option></select></div>
+    </div>
+
+    <div class="sec"><div class="lab">📦 Le tue confezioni</div>
+      <p class="note">Aggiungi ogni dosaggio che hai in casa (es. 100 e 25 µg). Ogni giorno calcolo quali compresse prendere per arrivare alla dose, anche con le mezze.</p>
+      <div id="packs"></div>
+      <button class="add" id="addStrength" style="margin-top:10px">+ Aggiungi dosaggio</button>
+      <div class="row"><label>Avvisami quando restano</label><select id="alertDays"><option value="7">7 giorni</option><option value="10">10 giorni</option><option value="14">14 giorni</option></select></div>
+    </div>
+
+    <div class="sec"><div class="lab">☕ Colazione</div>
+      <div class="row"><label>Aspetta prima di mangiare</label><select id="wait"><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+    </div>
+
+    <p class="note">L'app non calcola né suggerisce dosaggi o scadenze: inserisci quello che ti ha indicato il medico.</p>
+    <button class="big" id="saveSet">Salva</button>
+  </div>
+</div>
+
+<div class="sheet" id="labSheet">
+  <div class="panel">
+    <div class="phead"><h2>Valori dell'esame</h2><button class="x" data-close>✕</button></div>
+    <div class="row"><label>Data del prelievo</label><input type="date" id="lDate" style="width:170px"></div>
+    <div class="row"><label>TSH <small>(mU/L)</small></label><input type="number" inputmode="decimal" step="any" id="lTsh" placeholder="—"></div>
+    <div class="row"><label>FT4 <small>(facoltativo)</small></label><input type="number" inputmode="decimal" step="any" id="lFt4" placeholder="—"></div>
+    <div class="row"><label>FT3 <small>(facoltativo)</small></label><input type="number" inputmode="decimal" step="any" id="lFt3" placeholder="—"></div>
+    <p class="note">Copia i numeri dal referto. Per capire cosa significano rivolgiti al tuo medico.</p>
+    <button class="big" id="lSave">Salva valori</button>
+  </div>
+</div>
+
+<div class="sheet" id="chkSheet">
+  <div class="panel">
+    <div class="phead"><h2 id="chkTitle">Nuovo controllo</h2><button class="x" data-close>✕</button></div>
+    <div class="row"><label>Tipo</label><select id="cType" style="width:200px">
+      <option>Esame TSH</option><option>Visita endocrinologo</option><option>Ecografia tiroide</option><option>Altro</option></select></div>
+    <div class="row" id="cOtherRow" style="display:none"><label>Nome</label><input id="cOther" style="width:200px;text-align:left" placeholder="es. FT4, medico di base"></div>
+    <div class="row"><label>Data</label><input type="date" id="cDate" style="width:170px"></div>
+    <div class="row"><label>Ripeti</label><select id="cEvery" style="width:170px">
+      <option value="0">Una volta</option><option value="2">Ogni 2 mesi</option><option value="3">Ogni 3 mesi</option><option value="6">Ogni 6 mesi</option><option value="12">Ogni anno</option></select></div>
+    <div class="row"><label>Avvisami</label><select id="cBefore" style="width:170px">
+      <option value="1">1 giorno prima</option><option value="3">3 giorni prima</option><option value="7">1 settimana prima</option></select></div>
+    <p class="note">Per il TSH ricordati di chiedere al medico se fare il prelievo prima o dopo la pastiglia.</p>
+    <button class="big" id="cSave">Salva controllo</button>
+    <button class="link del" id="cDel" style="display:none">Elimina controllo</button>
+  </div>
+</div>
+
+<script>
+const DAYS=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cfg=store.get("cfg",{doses:[75,75,75,75,75,75,75],wait:30,wake:"07:00"});
+if(!cfg.wakeWe)cfg.wakeWe="09:00";
+const wakeFor=d=>wd(d)>=5?cfg.wakeWe:cfg.wake;
+if(!cfg.rep)cfg.rep=20;if(!cfg.trig)cfg.trig="caricatore";
+const _h=new Date().getHours();
+// segnale "mi sono alzato" valido solo 5:00–12:00
+const fromAlarm=/[?&]sveglia/.test(location.search)&&_h>=5&&_h<12;
+const TRIG={
+ caricatore:"Comandi → Automazione → “Caricatore” → “Viene scollegato”",
+ sveglia:"Comandi → Automazione → “Sveglia” → “Quando viene fermata”",
+ riposo:"Comandi → Automazione → “Riposo” → “Fine del riposo”",
+ app:"Comandi → Automazione → “App” → scegli WhatsApp o Instagram → “Viene aperta”",
+ nessuno:""};
+let log=store.get("log",{}); // {"2026-12-11": timestamp}
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const wd=d=>(d.getDay()+6)%7;
+const $=id=>document.getElementById(id);
+let notifiedBreakfast=false,notifiedWake=false;
+
+function render(){
+  const now=new Date(),k=key(now);
+  $("date").textContent=now.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
+  $("dose").innerHTML=cfg.doses[wd(now)]+" <small>µg</small>";
+  const cp=comp(cfg.doses[wd(now)]);
+  $("compo").textContent=!cfg.packs.length?"":cp?cp.map(c=>(c.n===.5?"½":c.n%1?Math.floor(c.n)+"½":c.n)+" × "+c.s+" µg").join("  +  "):"⚠︎ Non riesco a comporre la dose con le confezioni impostate";
+  const taken=log[k];
+  if(taken){
+    const t=new Date(taken);
+    $("when").textContent="";
+    $("action").innerHTML=`<div class="done">✓ Presa alle ${t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</div><button class="link" id="undo">Annulla</button>`;
+    $("undo").onclick=()=>{delete log[k];store.set("log",log);(store.get("tk",{})[k]||[]).forEach(c=>{const p=cfg.packs.find(p=>p.s===c.s);if(p&&p.stock!=null)p.stock+=c.n});store.set("cfg",cfg);notifiedBreakfast=false;render();renderStock()};
+  }else{
+    $("when").textContent=fromAlarm?"☀️ Buongiorno! Prendila ora, a stomaco vuoto":"Promemoria alle "+wakeFor(now)+" o quando fermi la sveglia · a stomaco vuoto";
+    $("action").innerHTML=`<button class="big" id="take">L'ho presa</button>`;
+    $("take").onclick=()=>{log[k]=Date.now();store.set("log",log);{const c=comp(cfg.doses[wd(new Date())])||[],tk=store.get("tk",{});tk[k]=c;store.set("tk",tk);
+      c.forEach(x=>{const p=cfg.packs.find(p=>p.s===x.s);if(p&&p.stock!=null)p.stock=Math.max(0,p.stock-x.n)});store.set("cfg",cfg)}askNotif();render();renderStock();checkStock()};
+  }
+  renderTimer();renderHist();
+}
+
+function renderTimer(){
+  const taken=log[key(new Date())];
+  if(!taken){$("timerCard").style.display="none";return}
+  $("timerCard").style.display="block";
+  const end=taken+cfg.wait*60000,left=end-Date.now();
+  if(left<=0){
+    $("timerBody").innerHTML=`<div class="ok">☕ Puoi fare colazione</div>`;
+    if(!notifiedBreakfast&&left>-60000){notify("Puoi fare colazione ☕","Sono passati "+cfg.wait+" minuti.")}
+    notifiedBreakfast=true;return;
+  }
+  const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);
+  const C=2*Math.PI*90,p=left/(cfg.wait*60000);
+  $("timerBody").innerHTML=`<div class="ring"><svg width="210" height="210" viewBox="0 0 200 200"><defs><linearGradient id="g"><stop offset="0" stop-color="#a99be0"/><stop offset="1" stop-color="#ef7b45"/></linearGradient></defs><circle cx="100" cy="100" r="90" fill="none" stroke="#fff" stroke-width="12"/><circle cx="100" cy="100" r="90" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="t"><b>${m}:${String(s).padStart(2,"0")}</b><span>alle ${new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</span></div></div>`;
+}
+
+function renderHist(){
+  const h=$("hist");h.innerHTML="";const now=new Date();
+  for(let i=13;i>=0;i--){
+    const d=new Date(now);d.setDate(now.getDate()-i);
+    const el=document.createElement("div");
+    el.className="d"+(log[key(d)]?" y":"")+(i===0?" today":"");
+    el.innerHTML=`<b>${d.getDate()}</b>${DAYS[wd(d)].slice(0,3)}`;
+    h.appendChild(el);
+  }
+}
+
+function askNotif(){try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}
+function notify(t,b){try{if(!("Notification"in window)||Notification.permission!=="granted")return;
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:b,icon:"icon-192.png"}));
+  else new Notification(t,{body:b})}catch(e){}}
+try{if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js")}catch(e){}
+
+function checkWake(){
+  const now=new Date();if(log[key(now)])return;
+  const [h,m]=wakeFor(now).split(":").map(Number);
+  if(!(fromAlarm||now.getHours()*60+now.getMinutes()>=h*60+m))return;
+  // primo avviso subito, poi si ripete finché non la segni come presa
+  if(!notifiedWake||Date.now()-notifiedWake>=cfg.rep*60000){
+    notify(notifiedWake?"Hai preso la pastiglia? 💊":"È ora della pastiglia 💊","Oggi: "+cfg.doses[wd(now)]+" µg, a stomaco vuoto.");
+    notifiedWake=Date.now();
+  }
+}
+
+$("openSet").onclick=()=>{
+  $("days").innerHTML=DAYS.map((d,i)=>`<label>${d.slice(0,3)}<input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" value="${cfg.doses[i]}"></label>`).join("");
+  $("wait").value=cfg.wait;$("wake").value=cfg.wake;$("wakeWe").value=cfg.wakeWe;$("rep").value=cfg.rep;renderPackEdit();$("alertDays").value=cfg.alertDays;$("trig").value=cfg.trig;trigNote();$("sheet").classList.add("on");
+};
+function trigNote(){
+  const t=$("trig").value;
+  $("trigNote").innerHTML=t==="nessuno"
+   ?"Ti avviso all'orario impostato e ripeto finché non premi “L'ho presa”."
+   :`<b>Da impostare una volta su iPhone:</b> ${TRIG[t]} → azione “Apri URL” con l'indirizzo dell'app + <code>?sveglia</code>, “Esegui immediatamente”. Vale solo tra le 5 e le 12 e una volta al giorno. Se il segnale non arriva, vale l'orario qui sotto.`;
+  const fixed=t==="nessuno";$("wakeLab").textContent=(fixed?"Orario":"Orario di riserva")+" lun–ven";$("wakeWeLab").textContent=(fixed?"Orario":"Orario di riserva")+" sab–dom";
+}
+$("trig").onchange=trigNote;
+$("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("on")};
+$("saveSet").onclick=()=>{
+  const oldD=JSON.stringify(cfg.doses);
+  document.querySelectorAll("#days input").forEach(x=>cfg.doses[x.dataset.i]=parseFloat(x.value)||0);
+  if(JSON.stringify(cfg.doses)!==oldD){const t=key(new Date());doseLog=doseLog.filter(d=>d.date!==t);doseLog.push({date:t,doses:[...cfg.doses]});store.set("doseLog",doseLog)}
+  readPackEdit();cfg.alertDays=+$("alertDays").value;
+  cfg.wait=+$("wait").value;cfg.wake=$("wake").value||"07:00";cfg.wakeWe=$("wakeWe").value||"09:00";cfg.rep=+$("rep").value;cfg.trig=$("trig").value;
+  store.set("cfg",cfg);$("sheet").classList.remove("on");renderStock();renderLabs();notifiedWake=false;askNotif();render();
+};
+
+
+let checks=store.get("checks",[]);
+const MESI=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+const daysTo=s=>{const a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(s+"T00:00")-a)/864e5)};
+const addMonths=(s,n)=>{const d=new Date(s+"T00:00");d.setMonth(d.getMonth()+n);return key(d)};
+const ckName=c=>c.type==="Altro"?(c.other||"Controllo"):c.type;
+function renderChecks(){
+  const L=$("chkList");checks.sort((a,b)=>a.date<b.date?-1:1);
+  if(!checks.length){L.innerHTML='<div class="empty">Aggiungi i tuoi esami e visite: ti avviso io quando si avvicinano.</div>';return}
+  L.innerHTML=checks.map((c,i)=>{const n=daysTo(c.date),d=new Date(c.date+"T00:00");
+    const when=n<0?"Scaduto da "+(-n)+" g":n===0?"Oggi":n===1?"Domani":"Tra "+n+" giorni";
+    return `<div class="chk${n<=c.before?" soon":""}" data-i="${i}"><div class="dt"><b>${d.getDate()}</b><span>${MESI[d.getMonth()]}</span></div>
+    <div class="tx"><b>${ckName(c)}</b><span>${when}${c.every>0?" · ogni "+(c.every==12?"anno":c.every+" mesi"):""}</span></div>
+    ${n<=0?`<button class="ok2" data-done="${i}">Fatto ✓</button>`:""}</div>`}).join("");
+  L.querySelectorAll("[data-done]").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=checks[b.dataset.done];
+    const wasTsh=c.type==="Esame TSH",d0=c.date;
+    if(c.every>0){c.date=addMonths(c.date,c.every);c.notified=""}else checks.splice(b.dataset.done,1);
+    store.set("checks",checks);renderChecks();if(wasTsh)openLab(d0)});
+  L.querySelectorAll(".chk").forEach(r=>r.onclick=()=>openChk(+r.dataset.i));
+}
+let editing=-1;
+function openChk(i){
+  editing=i;const c=i>=0?checks[i]:{type:"Esame TSH",date:key(new Date(Date.now()+30*864e5)),every:0,before:3};
+  $("chkTitle").textContent=i>=0?"Modifica controllo":"Nuovo controllo";
+  $("cType").value=c.type;$("cOther").value=c.other||"";$("cDate").value=c.date;$("cEvery").value=c.every;$("cBefore").value=c.before;
+  $("cOtherRow").style.display=c.type==="Altro"?"flex":"none";$("cDel").style.display=i>=0?"block":"none";
+  $("chkSheet").classList.add("on");
+}
+$("cType").onchange=()=>$("cOtherRow").style.display=$("cType").value==="Altro"?"flex":"none";
+$("addChk").onclick=()=>openChk(-1);
+$("cSave").onclick=()=>{
+  const c={type:$("cType").value,other:$("cOther").value.trim(),date:$("cDate").value,every:+$("cEvery").value,before:+$("cBefore").value,notified:""};
+  if(!c.date)return;
+  if(editing>=0)checks[editing]=c;else checks.push(c);
+  store.set("checks",checks);$("chkSheet").classList.remove("on");askNotif();renderChecks();
+};
+$("cDel").onclick=()=>{checks.splice(editing,1);store.set("checks",checks);$("chkSheet").classList.remove("on");renderChecks()};
+function checkChecks(){
+  const t=key(new Date());let ch=false;
+  checks.forEach(c=>{const n=daysTo(c.date);if(n<=c.before&&n>=0&&c.notified!==t){
+    notify("Controllo in arrivo 🩺",ckName(c)+(n===0?" oggi":n===1?" domani":" tra "+n+" giorni"));c.notified=t;ch=true}});
+  if(ch)store.set("checks",checks);
+}
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".sheet").classList.remove("on"));
+$("chkSheet").onclick=e=>{if(e.target.id==="chkSheet")$("chkSheet").classList.remove("on")};
+
+// ---------- scorte (più dosaggi)
+if(cfg.alertDays==null)cfg.alertDays=10;
+if(!cfg.packs){cfg.packs=[];if(cfg.stock!=null)cfg.packs.push({s:Math.max(...cfg.doses),stock:cfg.stock,pack:cfg.pack||50})}
+// combinazione di compresse (anche mezze) che dà esattamente la dose, col minor numero di compresse
+function comp(dose){
+  const P=cfg.packs.filter(p=>p.s>0);if(!P.length)return null;
+  let best=null;
+  (function go(i,left,acc){
+    if(Math.abs(left)<1e-6){const n=acc.reduce((a,c)=>a+c.n,0),hv=acc.filter(c=>c.n%1).length;
+      if(!best||n<best.n||(n===best.n&&hv<best.hv))best={n,hv,c:acc.slice()};return}
+    if(i>=P.length||left<0)return;
+    for(let n=0;n<=4;n+=.5){if(P[i].s*n>left+1e-6)break;go(i+1,left-P[i].s*n,n?[...acc,{s:P[i].s,n}]:acc)}
+  })(0,dose,[]);
+  return best?best.c:null;
+}
+// giorni di copertura per ogni dosaggio
+function coverage(){
+  const st={};cfg.packs.forEach(p=>st[p.s]=p.stock);
+  const out={};const d=new Date();if(log[key(d)])d.setDate(d.getDate()+1);
+  for(let i=0;i<400;i++){
+    const c=comp(cfg.doses[wd(d)])||[];
+    for(const x of c){if(st[x.s]==null)continue;st[x.s]-=x.n;if(st[x.s]<0&&out[x.s]==null)out[x.s]=i}
+    d.setDate(d.getDate()+1);
+  }
+  return out; // s -> giorni (assente = oltre 400 o non usato)
+}
+function renderStock(){
+  const B=$("stockBody"),P=cfg.packs.filter(p=>p.stock!=null);
+  if(!P.length){B.innerHTML='<div class="empty">Aggiungi le tue confezioni nelle impostazioni: ti avviso prima che finiscano.</div>';return}
+  const cov=coverage();let warn=[];
+  B.innerHTML=P.map(p=>{const g=cov[p.s];const end=new Date();if(g!=null)end.setDate(end.getDate()+g);
+    if(g!=null&&g<=cfg.alertDays)warn.push(p.s);
+    const pct=Math.min(100,p.stock/(p.pack||50)*100);
+    return `<div class="srow"><div class="top"><div><b>${p.s} µg</b> <span>· ${p.stock} compresse</span></div><button class="add" data-pk="${p.s}">+ Conf.</button></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="small">${g==null?"Non usata nelle prossime settimane":"Finisce verso il "+end.getDate()+" "+MESI[end.getMonth()]+" ("+g+" giorni)"}</div></div>`}).join("")
+   +(warn.length?'<div class="warnbox">⚠︎ In esaurimento: '+warn.map(s=>s+" µg").join(", ")+". Chiedi la ricetta al medico</div>":"");
+  B.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const p=cfg.packs.find(p=>p.s==b.dataset.pk);p.stock+=p.pack||50;cfg.stockNotified="";store.set("cfg",cfg);renderStock()});
+}
+function checkStock(){
+  const t=key(new Date()),cov=coverage();
+  const low=cfg.packs.filter(p=>p.stock!=null&&cov[p.s]!=null&&cov[p.s]<=cfg.alertDays);
+  if(low.length&&cfg.stockNotified!==t){notify("Pastiglie in esaurimento 📦",low.map(p=>p.s+" µg: ~"+cov[p.s]+" giorni").join(" · "));cfg.stockNotified=t;store.set("cfg",cfg)}
+}
+function renderPackEdit(){
+  $("packs").innerHTML=cfg.packs.map((p,i)=>`<div class="prow" data-i="${i}">
+    <label>Dosaggio µg<input type="number" inputmode="decimal" step="any" class="ps" value="${p.s}"></label>
+    <label>Ne hai<input type="number" inputmode="numeric" class="pst" value="${p.stock??""}"></label>
+    <label>Per conf.<input type="number" inputmode="numeric" class="ppk" value="${p.pack||50}"></label>
+    <button class="x" data-rm="${i}">✕</button></div>`).join("")||'<div class="empty">Nessuna confezione.</div>';
+  $("packs").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{readPackEdit();cfg.packs.splice(b.dataset.rm,1);renderPackEdit()});
+}
+function readPackEdit(){
+  cfg.packs=[...document.querySelectorAll("#packs .prow")].map(r=>({s:parseFloat(r.querySelector(".ps").value)||0,
+    stock:r.querySelector(".pst").value===""?null:+r.querySelector(".pst").value,pack:+r.querySelector(".ppk").value||50})).filter(p=>p.s>0);
+}
+$("addStrength").onclick=()=>{readPackEdit();cfg.packs.push({s:"",stock:null,pack:50});renderPackEdit()};
+
+// ---------- storico dosi
+let doseLog=store.get("doseLog",[]);
+if(!doseLog.length){doseLog=[{date:key(new Date()),doses:[...cfg.doses]}];store.set("doseLog",doseLog)}
+const doseTxt=d=>{const u=[...new Set(d)];if(u.length===1)return u[0]+" µg tutti i giorni";
+  return d.map((v,i)=>DAYS[i].slice(0,3)+" "+v).join(" · ")};
+const fmt=s=>{const d=new Date(s+"T00:00");return d.getDate()+" "+MESI[d.getMonth()]+" "+String(d.getFullYear()).slice(2)};
+
+// ---------- esami
+let labs=store.get("labs",[]);
+function openLab(date){
+  $("lDate").value=date||key(new Date());["lTsh","lFt4","lFt3"].forEach(i=>$(i).value="");
+  $("labSheet").classList.add("on");
+}
+$("addLab").onclick=()=>openLab();
+$("lSave").onclick=()=>{
+  const n=v=>v===""?null:parseFloat(v.replace(",","."));
+  const r={date:$("lDate").value,tsh:n($("lTsh").value),ft4:n($("lFt4").value),ft3:n($("lFt3").value)};
+  if(!r.date||(r.tsh==null&&r.ft4==null&&r.ft3==null))return;
+  labs=labs.filter(l=>l.date!==r.date);labs.push(r);labs.sort((a,b)=>a.date<b.date?-1:1);
+  store.set("labs",labs);$("labSheet").classList.remove("on");renderLabs();
+};
+$("labSheet").onclick=e=>{if(e.target.id==="labSheet")$("labSheet").classList.remove("on")};
+function chart(){
+  const pts=labs.filter(l=>l.tsh!=null);if(pts.length<2)return"";
+  const W=300,H=130,P=18,t=s=>new Date(s+"T00:00").getTime();
+  const x0=t(pts[0].date),x1=t(pts[pts.length-1].date),mx=Math.max(...pts.map(p=>p.tsh))*1.2||1;
+  const X=s=>P+(t(s)-x0)/(x1-x0||1)*(W-2*P),Y=v=>H-P-(v/mx)*(H-2*P);
+  const line=pts.map((p,i)=>(i?"L":"M")+X(p.date).toFixed(1)+" "+Y(p.tsh).toFixed(1)).join(" ");
+  const chg=doseLog.slice(1).filter(d=>t(d.date)>=x0&&t(d.date)<=x1).map(d=>`<line x1="${X(d.date)}" x2="${X(d.date)}" y1="${P-6}" y2="${H-P}" stroke="var(--lil)" stroke-dasharray="3 3"/><text x="${X(d.date)+3}" y="${P-2}">dose</text>`).join("");
+  const dots=pts.map(p=>`<circle cx="${X(p.date)}" cy="${Y(p.tsh)}" r="4.5" fill="#ef7b45" stroke="var(--card)" stroke-width="2"/><text x="${X(p.date)}" y="${Y(p.tsh)-9}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${p.tsh}</text>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H+12}"><defs><linearGradient id="g2"><stop offset="0" stop-color="#a99be0"/><stop offset="1" stop-color="#ef7b45"/></linearGradient></defs>
+   <line x1="${P}" x2="${W-P}" y1="${H-P}" y2="${H-P}" stroke="var(--lil2)"/>${chg}
+   <path d="${line}" fill="none" stroke="url(#g2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}
+   <text x="${P}" y="${H+6}">${fmt(pts[0].date)}</text><text x="${W-P}" y="${H+6}" text-anchor="end">${fmt(pts[pts.length-1].date)}</text></svg>`;
+}
+function renderLabs(){
+  const B=$("labBody");let s="";
+  if(!labs.length)s='<div class="empty">Dopo ogni esame inserisci TSH (e se vuoi FT4/FT3): vedrai come cambiano nel tempo.</div>';
+  else{s=chart()+labs.slice().reverse().slice(0,5).map(l=>`<div class="labrow"><b>${fmt(l.date)}</b><span>${[l.tsh!=null?"TSH "+l.tsh:"",l.ft4!=null?"FT4 "+l.ft4:"",l.ft3!=null?"FT3 "+l.ft3:""].filter(Boolean).join(" · ")}</span></div>`).join("")}
+  s+='<div class="sub">Cambi di dose</div>'+doseLog.slice().reverse().map((d,i)=>`<div class="dchg"><i></i><div><b>${i===doseLog.length-1?"Dal":"Dal"} ${fmt(d.date)}</b><br><span style="color:var(--mut)">${doseTxt(d.doses)}</span></div></div>`).join("");
+  B.innerHTML=s;
+}
+render();renderChecks();checkChecks();renderStock();checkStock();renderLabs();
+setInterval(()=>{renderTimer();checkWake()},1000);
+setInterval(checkChecks,60000);
+</script>
+</body>
+</html>
