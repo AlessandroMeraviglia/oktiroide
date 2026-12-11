@@ -10,7 +10,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--bg:#f4f1f7;--card:#fff;--ink:#3a2a4d;--mut:#9a8fa8;--acc:#f08a3c;--acc2:#fdeee2;--lil:#a99be0;--lil2:#ece8f7;--warn:#e0573a;--r:28px}
-@media (prefers-color-scheme:dark){:root{--bg:#1b1622;--card:#261f30;--ink:#f3eefa;--mut:#9d93ab;--acc2:#3a2a22;--lil2:#2f2840}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1622;--card:#261f30;--ink:#f3eefa;--mut:#9d93ab;--acc2:#3a2a22;--lil2:#2f2840}}
+:root[data-theme=dark]{--bg:#1b1622;--card:#261f30;--ink:#f3eefa;--mut:#9d93ab;--acc2:#3a2a22;--lil2:#2f2840}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Avenir Next","Nunito",-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .wrap{max-width:440px;margin:0 auto;padding:22px 18px 100px}
@@ -137,6 +139,9 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
 @keyframes drift{from{background-position:0% 0%}to{background-position:100% 100%}}
 #doseCard.timer:not(.ready) .prg{animation:breathe 3.2s ease-in-out infinite}
 @keyframes breathe{50%{filter:drop-shadow(0 0 16px rgba(255,255,255,.95))}}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--lil2);border-radius:16px;padding:4px;margin-top:10px}
+.seg button{border:none;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--mut);padding:10px 4px;border-radius:12px;cursor:pointer;transition:all .25s}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
@@ -211,6 +216,10 @@ input,select{font:inherit;font-size:16px;padding:9px 12px;border-radius:14px;bor
 
     <div class="sec"><div class="lab">☕ Colazione</div>
       <div class="row"><label>Aspetta prima di mangiare</label><select id="wait"><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+    </div>
+
+    <div class="sec"><div class="lab">🎨 Aspetto</div>
+      <div class="seg" id="theme"><button data-t="auto">Automatico</button><button data-t="light">☀️ Chiaro</button><button data-t="dark">🌙 Scuro</button></div>
     </div>
 
     <p class="note">L'app non calcola né suggerisce dosaggi o scadenze: inserisci quello che ti ha indicato il medico.</p>
@@ -543,6 +552,17 @@ function renderTiles(){
 $("openChk").onclick=()=>$("chkListSheet").classList.add("on");
 $("openLabs").onclick=()=>$("labListSheet").classList.add("on");
 ["chkListSheet","labListSheet"].forEach(id=>$(id).onclick=e=>{if(e.target.id===id)$(id).classList.remove("on")});
+
+// ---------- tema
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme",t||"auto");
+  const dark=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches);
+  document.querySelector('meta[name=theme-color]').setAttribute("content",dark?"#1b1622":"#f4f1f7");
+  document.querySelectorAll("#theme button").forEach(b=>b.classList.toggle("on",b.dataset.t===(t||"auto")));
+}
+applyTheme(cfg.theme);
+try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>applyTheme(cfg.theme))}catch(e){}
+document.querySelectorAll("#theme button").forEach(b=>b.onclick=()=>{cfg.theme=b.dataset.t;store.set("cfg",cfg);applyTheme(cfg.theme)});
 render();renderChecks();checkChecks();renderStock();checkStock();renderLabs();
 setInterval(()=>{renderTimer();checkWake()},1000);
 setInterval(checkChecks,60000);
